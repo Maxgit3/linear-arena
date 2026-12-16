@@ -1,0 +1,41 @@
+Normally a vector allocates like this:
+std::vector
+      |
+      v
+operator new()
+      |
+      v
+Heap
+
+linear arena version becomes:
+std::vector
+      |
+      v
+ArenaAllocator<int>
+      |
+      v
+LinearArena
+      |
+      v
+Arena Memory Block
+
+LinearArena
++---------------------------+
+|  4096-byte memory block   |
++---------------------------+
+              ^
+              |
+      arena_ pointer
+              |
+ArenaAllocator<int>
+              ^
+              |
+      used by
+              |
+std::vector<int>
+
+The allocator itself doesn't manage memory. It is simply an adapter that teaches STL containers how to use your LinearArena. That's why most of the code is about STL compatibility, while the actual allocation logic is only one line:
+
+return static_cast<T*>(
+    arena_->allocate(n * sizeof(T), alignof(T))
+);
